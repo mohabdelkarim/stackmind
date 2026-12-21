@@ -40,7 +40,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@notionhq/notion-mcp-server@2.6.2"
+        "@notionhq/notion-mcp-server@2.7.0"
       ],
       "env": {
         "NOTION_TOKEN": "${env:NOTION_TOKEN}"
