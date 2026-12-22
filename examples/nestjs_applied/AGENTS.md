@@ -4,9 +4,9 @@
 
 ## Project Overview
 
-NestJS API with TypeScript strict mode, modular architecture,
+NestJS 12 API with TypeScript strict mode, modular architecture,
 Prisma + PostgreSQL, validation at HTTP boundaries,
-Jest for tests, Docker for local Postgres.
+the test runner already configured in `package.json`, Docker for local Postgres.
 
 ## Project structure
 
@@ -24,7 +24,8 @@ Jest for tests, Docker for local Postgres.
 
 ## [backend]
 
-- Implement Nest modules with dependency injection.
+- Implement Nest modules with dependency injection; mark providers `@Injectable()`.
+- Match the module system in `package.json`. With `"type": "module"`, relative imports need the `.js` extension.
 - Validate all external input at the HTTP boundary.
 - Use Prisma for persistence; avoid raw SQL unless justified.
 - Return consistent error shapes via exception filters.

@@ -1,0 +1,6 @@
+{
+  "name": "supabase",
+  "config": {
+    "url": "https://mcp.supabase.com/mcp?read_only=true"
+  }
+}

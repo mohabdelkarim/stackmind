@@ -1,8 +1,10 @@
-# CLAUDE.md — Next.js 15
+# CLAUDE.md — Next.js 16
+
+@../AGENTS.md
 
 ## Project
-Next.js 15 App Router, TypeScript strict, React 19 Server Components,
-Tailwind CSS 4, shadcn/ui, Prisma + PostgreSQL, NextAuth v5, Vitest, Playwright, Vercel.
+Next.js 16 App Router, TypeScript strict, React 19 Server Components,
+Tailwind CSS 4, shadcn/ui, Prisma 7 + PostgreSQL, Vitest, Playwright, Vercel.
 
 ## Conventions
 - Functional components, named exports preferred, `@/` absolute imports when configured
@@ -21,7 +23,7 @@ Tailwind CSS 4, shadcn/ui, Prisma + PostgreSQL, NextAuth v5, Vitest, Playwright,
 - `npx prisma migrate dev` / `npx prisma studio`
 
 ## Env
-`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL`
+`DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, plus whatever the auth library needs
 
 ## Expect
 Brief plan, full file paths, production ready code, no committed secrets.

@@ -1,12 +1,14 @@
-# NestJS MCP servers
+# NestJS 12 MCP servers
 
-Default servers installed by `stackmind init nestjs`. Cursor interpolation: `${env:NAME}`, `${workspaceFolder}`.
+Installed by `stackmind init nestjs`:
 
-| Server | Package | How it is wired |
-|--------|---------|-----------------|
-| postgres | `@modelcontextprotocol/server-postgres` | DSN CLI arg `${env:DATABASE_URL}` |
-| github | `@modelcontextprotocol/server-github` | `GITHUB_PERSONAL_ACCESS_TOKEN` |
-| filesystem | `@modelcontextprotocol/server-filesystem` | `${workspaceFolder}` |
-| memory | `@modelcontextprotocol/server-memory` | (none) |
+| Server | Source | Env vars |
+|--------|--------|----------|
+| github | `https://api.githubcopilot.com/mcp/` | `GITHUB_PERSONAL_ACCESS_TOKEN` |
+| filesystem | `@modelcontextprotocol/server-filesystem@2.5.0` | none |
+| memory | `@modelcontextprotocol/server-memory@2.2.4` | none |
 
-Never commit real secrets.
+- Cursor reads `.cursor/mcp.json` (`${env:NAME}`).
+- Claude Code reads `.mcp.json` (`${NAME}`) and asks you to approve project servers on first run.
+- Optional servers are in `snippets/`. They are written in Cursor form; for Claude Code, replace `${env:NAME}` with `${NAME}` and add `"type": "http"` to URL servers.
+- Never commit real keys. Prefer read only, least privilege tokens.

@@ -1,7 +1,7 @@
 {
   "id": "vue_nuxt",
   "label": "Vue / Nuxt",
-  "description": "Nuxt 3, TypeScript, Pinia, Vue Router, Nitro",
+  "description": "Nuxt 4, TypeScript, Pinia, Vue Router, Nitro",
   "files": {
     "agents": "AGENTS.md",
     "claude": ".claude/CLAUDE.md",
@@ -10,7 +10,6 @@
   },
   "rules_glob": ".cursor/rules/*.mdc",
   "mcp_packages": [
-    "@modelcontextprotocol/server-github",
     "@modelcontextprotocol/server-filesystem",
     "@modelcontextprotocol/server-memory"
   ]

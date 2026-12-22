@@ -10,10 +10,8 @@
   },
   "rules_glob": ".cursor/rules/*.mdc",
   "mcp_packages": [
-    "@modelcontextprotocol/server-postgres",
-    "@modelcontextprotocol/server-github",
     "@modelcontextprotocol/server-filesystem",
-    "@modelcontextprotocol/server-brave-search",
-    "@modelcontextprotocol/server-memory"
+    "@modelcontextprotocol/server-memory",
+    "@brave/brave-search-mcp-server"
   ]
 }

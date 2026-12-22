@@ -17,8 +17,8 @@ All stacks stay free and public. Only add a kit you have used on a real project.
    - `SETUP_GUIDE.md`
 4. Add eval cases under `evals/cases/` for the new stack.
 5. Pin any new MCP packages in `meta/versions.json`.
-6. Run `npm run validate`, `npm run eval`, `npm run cli_smoke`, and `npm run doctor`.
+6. Add the stack to `DETECTORS` in `bin/stackmind.js` and to the tests, then run `npm test`.
 7. Run `npm run examples` if the kit should appear under `examples/`.
 8. Open a PR: `feat(<stack>): add <stack> kit` with a note on how you tested it.
 
-The CLI discovers kits automatically from `configs/*/kit.json`. No hard coded stack list is required in `bin/stackmind.js`.
+The CLI discovers kits automatically from `configs/*/kit.json`; only auto detection needs the entry above.

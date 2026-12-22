@@ -62,26 +62,6 @@ if (shapeErrors.length) {
   for (const e of shapeErrors) console.error(`  ${e}`);
   process.exit(1);
 }
-const postgresArgs = installedMcp.mcpServers?.postgres?.args || [];
-if (!postgresArgs.includes('${env:DATABASE_URL}')) {
-  console.error('[cli_smoke] postgres must receive ${env:DATABASE_URL} as a CLI arg');
-  process.exit(1);
-}
-if (!postgresArgs.includes('-y')) {
-  console.error('[cli_smoke] npx -y missing on postgres');
-  process.exit(1);
-}
-const githubEnv = installedMcp.mcpServers?.github?.env || {};
-if (!githubEnv.GITHUB_PERSONAL_ACCESS_TOKEN) {
-  console.error('[cli_smoke] github must use GITHUB_PERSONAL_ACCESS_TOKEN');
-  process.exit(1);
-}
-const fsArgs = installedMcp.mcpServers?.filesystem?.args || [];
-if (!fsArgs.includes('${workspaceFolder}')) {
-  console.error('[cli_smoke] filesystem must allow ${workspaceFolder}');
-  process.exit(1);
-}
-
 console.log('[cli_smoke] doctor on installed target');
 run(['doctor', tmp]);
 

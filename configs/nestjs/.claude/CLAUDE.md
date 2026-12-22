@@ -1,7 +1,9 @@
 # CLAUDE.md — NestJS
 
+@../AGENTS.md
+
 ## Project
-NestJS + TypeScript strict, Prisma + PostgreSQL, modular features, Jest.
+NestJS 12 + TypeScript strict, Prisma + PostgreSQL, modular features.
 
 ## Conventions
 - One feature folder per domain: module, controller, service, dto

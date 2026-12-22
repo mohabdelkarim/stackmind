@@ -1,11 +1,10 @@
 {
   "name": "filesystem",
-  "description": "Project-scoped filesystem tools. Allowed root is ${workspaceFolder}.",
   "config": {
     "command": "npx",
     "args": [
       "-y",
-      "@modelcontextprotocol/server-filesystem@2026.8.31",
+      "@modelcontextprotocol/server-filesystem@2.5.0",
       "${workspaceFolder}"
     ]
   }

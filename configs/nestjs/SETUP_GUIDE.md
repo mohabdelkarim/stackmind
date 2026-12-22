@@ -1,25 +1,12 @@
-# NestJS stackmind setup
-
-## Install
+# NestJS 12 setup
 
 ```bash
 npx github:mohabdelkarim/stackmind init nestjs
-npx github:mohabdelkarim/stackmind doctor .
+npx github:mohabdelkarim/stackmind doctor
 ```
 
-## Verify agents
+1. Set the env vars listed in [mcp/README.md](mcp/README.md).
+2. Restart Cursor or Claude Code. In Claude Code, approve the project MCP servers.
+3. Ask: "What conventions does this project use?" The answer should match `AGENTS.md`.
 
-Ask: "Where should a new feature module live, and how thin should controllers be?"
-
-Expect: `src/<feature>/` with module/controller/service/dto, thin controllers, Prisma in services.
-
-## Verify MCP (Cursor)
-
-Set in the environment Cursor inherits, then restart Cursor:
-
-| Variable | Used by |
-|----------|---------|
-| `DATABASE_URL` | postgres (CLI arg) |
-| `GITHUB_PERSONAL_ACCESS_TOKEN` | github |
-
-Filesystem is scoped to `${workspaceFolder}`. Never commit secrets.
+Upgrade later with `npx github:mohabdelkarim/stackmind upgrade`. Files and servers you edited are left alone.

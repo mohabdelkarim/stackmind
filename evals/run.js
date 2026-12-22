@@ -62,7 +62,7 @@ function main() {
   let failed = 0;
   let passed = 0;
 
-  console.log('[eval] before/after kit coverage\n');
+  console.log('[eval] kit content check (not an LLM evaluation)\n');
 
   for (const name of caseFiles) {
     const spec = JSON.parse(fs.readFileSync(path.join(casesDir, name), 'utf8'));

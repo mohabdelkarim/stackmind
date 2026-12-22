@@ -7,7 +7,7 @@
 
 A production-ready FastAPI 0.115+ backend using Python 3.12+ and async SQLAlchemy 2.x when persistence is needed.
 Pydantic v2 settings, pytest + pytest-asyncio, Ruff, mypy.
-Battle-tested against `examples/python_live` (thin `app/api`, logic in `app/services`, settings in `app/core`).
+Layout: thin `app/api`, logic in `app/services`, settings in `app/core`.
 
 ## Project structure
 
@@ -49,7 +49,7 @@ Battle-tested against `examples/python_live` (thin `app/api`, logic in `app/serv
 
 - Explicitness over magic.
 - Show full file paths (example: `app/api/health.py`).
-- Smoke test with `pytest` in `examples/python_live` style.
+- Smoke test with `pytest` and cover the route you changed.
 
 ## Anti-patterns
 

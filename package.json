@@ -1,7 +1,7 @@
 {
   "name": "stackmind",
-  "version": "1.4.1",
-  "description": "Install AI coding configs for Cursor, Claude Code, and other agents by stack",
+  "version": "2.0.0",
+  "description": "Install AGENTS.md, Cursor rules, CLAUDE.md and pinned MCP servers for Next.js, FastAPI, NestJS and Nuxt, then upgrade them safely",
   "type": "module",
   "bin": {
     "stackmind": "./bin/stackmind.js"
@@ -10,7 +10,6 @@
     "bin",
     "configs",
     "meta",
-    "docs",
     "scripts",
     "README.md",
     "LICENSE",
@@ -30,9 +29,10 @@
     "live_smoke": "node scripts/live_smoke.js",
     "cli_smoke": "node scripts/cli_smoke.js",
     "eval": "node evals/run.js",
-    "test": "npm run validate && npm run doctor && npm run cli_smoke && npm run eval && npm run demo_proof",
-    "prepublishOnly": "npm run validate && npm run doctor && npm run cli_smoke && npm run eval",
-    "examples": "node bin/stackmind.js init nextjs ./examples/nextjs_applied --force && node bin/stackmind.js init python ./examples/python_applied --force && node bin/stackmind.js init nestjs ./examples/nestjs_applied --force && node bin/stackmind.js init vue_nuxt ./examples/vue_nuxt_applied --force"
+    "test": "npm run validate && npm run unit && npm run doctor && npm run cli_smoke && npm run eval && npm run demo_proof",
+    "prepublishOnly": "npm test",
+    "examples": "node scripts/sync_examples.js",
+    "unit": "node --test test/cli.test.js"
   },
   "keywords": [
     "cursor",
@@ -44,7 +44,10 @@
     "nestjs",
     "nuxt",
     "vue",
-    "ai-coding"
+    "ai-coding",
+    "agents",
+    "codex",
+    "model-context-protocol"
   ],
   "repository": {
     "type": "git",

@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "stack": "nestjs",
+  "files": {
+    "AGENTS.md": "e15af8d5adf27017b4ff6a1ad73e1b2283bc15b3c667b89e7ef5ad762b5246b9",
+    ".claude/CLAUDE.md": "a37f35202c8e32899cc4cbf76ce6c86a52c3e75d038220c9f9289feba6ce1b09",
+    ".cursor/rules/api.mdc": "9f78d9a98ab898ed9284480f417deae95f8b7a590eedacd78b82cfb722a04ed6",
+    ".cursor/rules/nestjs.mdc": "aaf46c04699b5f6750f50b51219e3ec63762aba436fb81d960d39e779e5fd813",
+    ".cursor/rules/tests.mdc": "eed21cca13da1826672347aa8f2184c2b4ec81156da3bba8e627691137eca8f7",
+    "stackmind_recipes/health_controller.md": "fe63fd3b5077d22c77f0e3cb2d67e858a52e2ea8069480de77e797f2c0ab321a",
+    "stackmind.mcp.json": "23b5f0bb4fc728c83b2e468832869debcbe0fa5d4a0d5c2f52b59ee266d68cba"
+  },
+  "mcp": {
+    ".cursor/mcp.json": {
+      "github": {
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${workspaceFolder}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      }
+    },
+    ".mcp.json": {
+      "github": {
+        "type": "http",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${CLAUDE_PROJECT_DIR:-.}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      }
+    }
+  }
+}

@@ -1,14 +1,6 @@
 {
   "name": "supabase",
-  "description": "Optional local Supabase MCP via PAT. Prefer hosted https://mcp.supabase.com/mcp when OAuth works.",
   "config": {
-    "command": "npx",
-    "args": [
-      "-y",
-      "@supabase/mcp-server-supabase@0.22.0"
-    ],
-    "env": {
-      "SUPABASE_ACCESS_TOKEN": "${env:SUPABASE_ACCESS_TOKEN}"
-    }
+    "url": "https://mcp.supabase.com/mcp?read_only=true"
   }
 }
