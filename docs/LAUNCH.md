@@ -8,10 +8,10 @@ Free CLI that installs Cursor / Claude / AGENTS.md kits and pinned MCP configs f
 
 ## Short post
 
-I open sourced stackmind: copy paste AI coding configs (AGENTS.md, Cursor rules, CLAUDE.md, MCP) for Next.js, FastAPI, NestJS and Nuxt.
+I open sourced stackmind: AI coding configs (AGENTS.md, Cursor rules, CLAUDE.md, MCP) for Next.js, FastAPI, NestJS and Nuxt.
 
 ```bash
-npx github:mohabdelkarim/stackmind init nextjs
+npx github:mohabdelkarim/stackmind init
 ```
 
 Repo: https://github.com/mohabdelkarim/stackmind
