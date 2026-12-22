@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Never push as github-actions[bot]: without the owner's token, nothing runs.
+  # Without the owner's token nothing runs, so no other account can push.
   gate:
     runs-on: ubuntu-latest
     permissions: {}
@@ -20,7 +20,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
         run: |
           if [ "$OWNER" = "mohabdelkarim" ] && [ -z "$TOKEN" ]; then
-            echo "::warning::Paused. Add the MOHAB_PUSH_TOKEN secret, so that pushes are not made by github-actions[bot]."
+            echo "::warning::Paused. Add the MOHAB_PUSH_TOKEN secret, so that pushes are made by you."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
