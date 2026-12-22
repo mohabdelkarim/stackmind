@@ -91,6 +91,7 @@ test('--diff marks only the changed line', () => {
 test('upgrade moves an untouched legacy MCP install forward', () => {
   const d = tmp();
   run('init', 'nextjs', d, '--no-mcp');
+  fs.rmSync(path.join(d, '.stackmind'), { recursive: true }); // 1.x had no manifest
   put(d, '.cursor/mcp.json', LEGACY);
   put(d, 'stackmind.mcp.json', LEGACY);
   assert.equal(run('upgrade', 'nextjs', d).status, 0);
@@ -186,4 +187,88 @@ test('version updates follow publish dates, not version numbers', async () => {
 
 test('CHANGELOG.md is plain UTF-8', () => {
   assert.equal(fs.readFileSync(path.join(root, 'CHANGELOG.md')).includes(0), false);
+});
+
+const BOM = '\uFEFF';
+
+test('files saved with a BOM are accepted', () => {
+  const d = tmp();
+  put(d, 'package.json', `${BOM}{"dependencies":{"next":"16"}}`);
+  put(d, '.cursor/mcp.json', `${BOM}{"mcpServers":{"mine":{"command":"node"}}}`);
+  const r = run('init', d);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(json(d, '.cursor/mcp.json').mcpServers.mine);
+});
+
+for (const [label, body] of [['null', 'null'], ['an array of servers', '{"mcpServers":[{"a":1}]}']]) {
+  test(`mcp.json holding ${label} is refused without changes`, () => {
+    const d = tmp();
+    put(d, '.cursor/mcp.json', body);
+    const r = run('init', 'nextjs', d);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /^\[stackmind\]/);
+    assert.equal(read(d, '.cursor/mcp.json'), body);
+    assert.equal(fs.existsSync(path.join(d, 'AGENTS.md')), false);
+  });
+}
+
+test('a target that is a file is refused', () => {
+  const d = tmp();
+  put(d, 'f', 'x');
+  const r = run('init', 'nextjs', path.join(d, 'f'));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^\[stackmind\].*not a folder/);
+});
+
+test('--no-mcp with --mcp-only is refused', () => {
+  const r = run('init', 'nextjs', tmp(), '--no-mcp', '--mcp-only');
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /cannot be combined/);
+});
+
+test('extra arguments are refused', () => {
+  const d = tmp();
+  assert.equal(run('init', 'nextjs', d, 'junk').status, 1);
+  assert.deepEqual(fs.readdirSync(d), []);
+});
+
+test('upgrade remembers --no-mcp', () => {
+  const d = tmp();
+  run('init', 'nextjs', d, '--no-mcp');
+  run('upgrade', d);
+  assert.equal(fs.existsSync(path.join(d, '.mcp.json')), false);
+});
+
+test('a different stack in the same folder needs --force', () => {
+  const d = tmp();
+  run('init', 'nextjs', d);
+  const before = read(d, 'AGENTS.md');
+  for (const cmd of ['init', 'upgrade']) {
+    const r = run(cmd, 'python', d);
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /already has the nextjs kit/);
+  }
+  assert.equal(read(d, 'AGENTS.md'), before);
+  assert.equal(run('init', 'python', d, '--force').status, 0);
+});
+
+test('the version bot also rewrites the kit MCP tables', () => {
+  const d = tmp();
+  for (const rel of ['.github/scripts/update_versions.js', 'meta/versions.json', 'configs', 'package.json']) {
+    fs.cpSync(path.join(root, rel), path.join(d, rel), { recursive: true });
+  }
+  const changes = { '@modelcontextprotocol/server-memory': { latest: '9.9.9' } };
+  const r = spawnSync(process.execPath, [path.join(d, '.github/scripts/update_versions.js')], {
+    env: { ...process.env, CHANGES: JSON.stringify(changes) },
+  });
+  assert.equal(r.status, 0);
+  assert.match(read(d, 'configs/nextjs/mcp/README.md'), /server-memory@9\.9\.9/);
+  assert.match(read(d, 'configs/nextjs/mcp/mcp_config.json'), /server-memory@9\.9\.9/);
+});
+
+test('the version bot commits as the repository owner', () => {
+  const yml = read(root, '.github/workflows/mcp_updater.yml');
+  assert.match(yml, /user\.name "MOHAbdelkarim"/);
+  assert.match(yml, /token: \$\{\{ secrets\.MOHAB_PUSH_TOKEN \|\| github\.token \}\}/);
+  assert.doesNotMatch(yml, /github-actions\[bot\]/);
 });

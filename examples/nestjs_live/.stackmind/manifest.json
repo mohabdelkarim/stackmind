@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "stack": "nestjs",
   "files": {
     "AGENTS.md": "e15af8d5adf27017b4ff6a1ad73e1b2283bc15b3c667b89e7ef5ad762b5246b9",

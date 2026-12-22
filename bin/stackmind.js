@@ -97,8 +97,9 @@ function sha256(content) {
   return createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex');
 }
 
+/** Windows tools often save a BOM, which JSON.parse rejects. */
 function readIfExists(filePath) {
-  return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '') : null;
 }
 
 function writeFile(filePath, content) {
@@ -170,6 +171,10 @@ function planMcp(rel, servers, target, ctx, fallbackBaseline) {
   const dest = path.join(target, rel);
   const existing = readIfExists(dest);
   const current = existing == null ? {} : parseJsonFile(dest, existing);
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  if (!isObject(current) || (current.mcpServers !== undefined && !isObject(current.mcpServers))) {
+    throw new UserError(`${dest} must be an object with an "mcpServers" object. Fix it or use --no-mcp.`);
+  }
   const next = { ...(current.mcpServers || {}) };
   const baseline = ctx.manifest.mcp[rel] || fallbackBaseline || {};
   const record = {};
@@ -244,7 +249,7 @@ function loadManifest(target) {
   const file = path.join(target, MANIFEST);
   const raw = readIfExists(file);
   const data = raw ? parseJsonFile(file, raw) : {};
-  return { stack: data.stack, files: { ...data.files }, mcp: { ...data.mcp } };
+  return { stack: data.stack, skip: data.skip, files: { ...data.files }, mcp: { ...data.mcp } };
 }
 
 const DETECTORS = {
@@ -406,12 +411,28 @@ function doctor(targetDir) {
   console.log('\n[stackmind] doctor passed');
 }
 
-function runInstall(stackId, targetDir, options, mode) {
+function runInstall(stackId, targetDir, flags, mode) {
   const target = path.resolve(targetDir);
+  if (flags.noMcp && flags.mcpOnly) throw new UserError('--no-mcp and --mcp-only cannot be combined.');
+  if (fs.existsSync(target) && !fs.statSync(target).isDirectory()) {
+    throw new UserError(`${target} is not a folder.`);
+  }
+  const manifest = loadManifest(target);
+  if (stackId && manifest.stack && stackId !== manifest.stack && !flags.force) {
+    throw new UserError(
+      `This folder already has the ${manifest.stack} kit. Use another folder, or --force to replace it with ${stackId}.`,
+    );
+  }
+  // upgrade repeats the choice made at install time.
+  const options = { ...flags };
+  if (mode === 'upgrade' && !flags.noMcp && !flags.mcpOnly) {
+    options.noMcp = manifest.skip === 'mcp';
+    options.mcpOnly = manifest.skip === 'rules';
+  }
   const kit = discoverStacks()[stackId || detectStack(target)];
   if (!kit) throw new UserError(`Unknown stack "${stackId}". Run: stackmind list`);
 
-  const ctx = { options, mode, manifest: loadManifest(target), legacy: legacyHashes() };
+  const ctx = { options, mode, manifest, legacy: legacyHashes() };
   // Planning parses every input first, so a bad file aborts before anything is written.
   const plans = collectPlans(kit, target, ctx);
 
@@ -435,7 +456,13 @@ function runInstall(stackId, targetDir, options, mode) {
   if (options.dryRun) return;
   writeFile(
     path.join(target, MANIFEST),
-    toJson({ version: packageVersion(), stack: kit.id, files: ctx.manifest.files, mcp: ctx.manifest.mcp }),
+    toJson({
+      version: packageVersion(),
+      stack: kit.id,
+      skip: options.noMcp ? 'mcp' : options.mcpOnly ? 'rules' : undefined,
+      files: ctx.manifest.files,
+      mcp: ctx.manifest.mcp,
+    }),
   );
 
   if (plans.some((p) => ['skip', 'diverged'].includes(p.status))) {
@@ -476,6 +503,11 @@ function main() {
     noMcp: flags.has('no-mcp'),
     mcpOnly: flags.has('mcp-only'),
   };
+
+  const maxArgs = { list: 1, doctor: 2, init: 3, upgrade: 3 }[command];
+  if (maxArgs && positional.length > maxArgs) {
+    throw new UserError(`Unexpected argument "${positional[maxArgs]}". Run: stackmind --help`);
+  }
 
   if (command === 'list') {
     listStacks();

@@ -10,5 +10,8 @@
   },
   "dependencies": {
     "nuxt": "4.7.1"
+  },
+  "overrides": {
+    "tar": "^8.1.12"
   }
 }

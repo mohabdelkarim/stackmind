@@ -8,15 +8,15 @@ const repoRoot = path.resolve(__dirname, '../..');
 const versionsPath = path.resolve(repoRoot, 'meta/versions.json');
 const configsRoot = path.resolve(repoRoot, 'configs');
 
-function walkJsonFiles(dir) {
+function walkConfigFiles(dir) {
   const results = [];
   if (!fs.existsSync(dir)) return results;
 
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      results.push(...walkJsonFiles(fullPath));
-    } else if (entry.isFile() && entry.name.endsWith('.json')) {
+      results.push(...walkConfigFiles(fullPath));
+    } else if (entry.isFile() && /\.(json|md)$/.test(entry.name)) {
       results.push(fullPath);
     }
   }
@@ -44,7 +44,7 @@ function pinPackagesInText(text, packages) {
     if (!version || typeof version !== 'string') continue;
 
     const pinned = `${name}@${version}`;
-    const pattern = new RegExp(`${escapeRegExp(name)}(?:@[^"\\s]+)?`, 'g');
+    const pattern = new RegExp(`${escapeRegExp(name)}(?:@[^"\\s\`|]+)?`, 'g');
     const next = updated.replace(pattern, pinned);
     if (next !== updated) {
       updated = next;
@@ -97,7 +97,7 @@ function main() {
   }
 
   const packages = meta.packages || {};
-  const files = walkJsonFiles(configsRoot).filter((filePath) => {
+  const files = walkConfigFiles(configsRoot).filter((filePath) => {
     const base = path.basename(filePath);
     if (base === 'kit.json') return false;
     const rel = path.relative(configsRoot, filePath).replace(/\\/g, '/');
@@ -112,7 +112,7 @@ function main() {
 
     // Keep valid JSON after string rewrites.
     try {
-      JSON.parse(updated);
+      if (filePath.endsWith('.json')) JSON.parse(updated);
     } catch (err) {
       console.error(
         `[update_versions] Refusing to write invalid JSON: ${path.relative(repoRoot, filePath)}`,

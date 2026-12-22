@@ -1,6 +1,6 @@
 {
   "name": "stackmind",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Install AGENTS.md, Cursor rules, CLAUDE.md and pinned MCP servers for Next.js, FastAPI, NestJS and Nuxt, then upgrade them safely",
   "type": "module",
   "bin": {

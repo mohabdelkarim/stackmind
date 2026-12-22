@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.1] - 2026-12-22
+
+### Fixed
+- Files saved with a BOM (common on Windows) are accepted
+- A file as target, or an `mcp.json` that is not an object, is refused before anything is written
+- `upgrade` remembers `--no-mcp` and `--mcp-only`
+- A second stack in the same folder needs `--force` instead of silently replacing the first
+- Extra arguments and `--no-mcp --mcp-only` are rejected
+- Automated version bumps also update the kit MCP tables and are committed by the repository owner
+
 ## [2.0.0] - 2026-12-22
 
 ### Fixed

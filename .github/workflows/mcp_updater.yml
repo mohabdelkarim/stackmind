@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # A personal token makes pushes appear as the owner and lets CI run on them.
+          token: ${{ secrets.MOHAB_PUSH_TOKEN || github.token }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -51,7 +54,7 @@ jobs:
         env:
           CHANGES: ${{ steps.check.outputs.changes }}
 
-      # Pushes made with GITHUB_TOKEN do not trigger CI, so test here before committing.
+      # Test before committing, so a bad bump never reaches main.
       - name: Refresh examples and test
         if: steps.check.outputs.has_updates == 'true' && steps.validate.outputs.passed == 'true'
         run: |
@@ -61,8 +64,8 @@ jobs:
       - name: Commit and push updates
         if: steps.check.outputs.has_updates == 'true' && steps.validate.outputs.passed == 'true'
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "MOHAbdelkarim"
+          git config user.email "mohaabdelkarim2@gmail.com"
           git add configs/ examples/ meta/versions.json CHANGELOG.md
           git diff --staged --quiet || git commit -m "chore(auto): update MCP package versions $(date +'%Y-%m-%d')"
           git push
@@ -73,7 +76,7 @@ jobs:
         env:
           ERROR_DETAILS: ${{ steps.validate.outputs.ERROR_DETAILS }}
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.MOHAB_PUSH_TOKEN || github.token }}
           script: |
             const today = new Date().toISOString().slice(0, 10);
             const details = process.env.ERROR_DETAILS || 'No validator error details were provided.';
