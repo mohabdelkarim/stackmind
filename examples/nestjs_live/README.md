@@ -1,7 +1,8 @@
-# NestJS live sample (structure + kit smoke)
+# NestJS 12 live sample
 
 ```bash
-node bin/stackmind.js init nestjs ./examples/nestjs_live --force
 cd examples/nestjs_live
+npm install
+npm run build
 npm run smoke
 ```

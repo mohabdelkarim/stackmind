@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "stack": "vue_nuxt",
+  "files": {
+    "AGENTS.md": "2487be5351342384af6449e7efc4f9b030aa8901bbabc93b7aa91c594718f31d",
+    ".claude/CLAUDE.md": "d5019d2a45ebd090fb934eb971f8ca932d9de381ef14e79ab558d4818162f891",
+    ".cursor/rules/api.mdc": "15cf0f4988439e9834729b4c258646a56fe4ff04b81483d780b0a08b2553f0ed",
+    ".cursor/rules/tests.mdc": "166d289334845810c75385cf28d9a5ff5a313bf3cb989c6d273a98b83648bef4",
+    ".cursor/rules/vue_nuxt.mdc": "7ada32c6bf609edf774fe8b127e6e8acd98c7a7be760ec2497ec30fa25d46d20",
+    "stackmind_recipes/health_api.md": "8bec67e986c52435e6b4c078f17cd46e4b03e779f7753c0fce768c739632c237",
+    "stackmind.mcp.json": "23b5f0bb4fc728c83b2e468832869debcbe0fa5d4a0d5c2f52b59ee266d68cba"
+  },
+  "mcp": {
+    ".cursor/mcp.json": {
+      "github": {
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${workspaceFolder}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      }
+    },
+    ".mcp.json": {
+      "github": {
+        "type": "http",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${CLAUDE_PROJECT_DIR:-.}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      }
+    }
+  }
+}

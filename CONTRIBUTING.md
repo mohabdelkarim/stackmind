@@ -25,15 +25,15 @@ Do **not** introduce paid packaging. Everything stays public and free.
 - JSON must parse cleanly. No comments, no `_comment` keys.
 - MCP package versions must be pinned (`@scope/name@version`).
 - Never commit API keys, tokens, or real `.env` files.
-- Commits must use `MOHAbdelkarim <mohaabdelkarim2@gmail.com>` only. No bot or AI co-authors.
+- Human commits must use `MOHAbdelkarim <mohaabdelkarim2@gmail.com>` only, with no AI co-authors. Automated version bumps are committed by `github-actions[bot]`.
 
 ## Commits and PRs
 
 - Prefer Conventional Commits: `feat`, `fix`, `docs`, `chore`, `ci`, `refactor`, `test`.
 - Keep each commit focused.
 - Before opening a PR:
-  - [ ] `npm run validate` passes
-  - [ ] `npm run demo_proof` passes
+  - [ ] `npm test` passes
+  - [ ] `npm run examples` leaves no diff
   - [ ] Versions are pinned and listed in `meta/versions.json` where needed
   - [ ] No secrets are present
   - [ ] README or stack docs are updated if behaviour changed

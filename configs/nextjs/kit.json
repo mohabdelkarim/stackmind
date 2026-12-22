@@ -1,7 +1,7 @@
 {
   "id": "nextjs",
-  "label": "Next.js 15",
-  "description": "App Router, TypeScript 5, Tailwind 4, Prisma 6, NextAuth v5",
+  "label": "Next.js 16",
+  "description": "App Router, TypeScript 5, Tailwind 4, Prisma 7",
   "files": {
     "agents": "AGENTS.md",
     "claude": ".claude/CLAUDE.md",
@@ -10,11 +10,9 @@
   },
   "rules_glob": ".cursor/rules/*.mdc",
   "mcp_packages": [
-    "@modelcontextprotocol/server-postgres",
-    "@modelcontextprotocol/server-github",
     "@modelcontextprotocol/server-filesystem",
-    "@modelcontextprotocol/server-brave-search",
-    "@notionhq/notion-mcp-server",
-    "@modelcontextprotocol/server-memory"
+    "@modelcontextprotocol/server-memory",
+    "@brave/brave-search-mcp-server",
+    "@notionhq/notion-mcp-server"
   ]
 }

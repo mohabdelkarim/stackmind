@@ -1,5 +1,7 @@
 # CLAUDE.md — Python / FastAPI
 
+@../AGENTS.md
+
 ## Project
 FastAPI on Python 3.12+, async SQLAlchemy 2.x, Alembic, PostgreSQL,
 Pydantic v2 settings, pytest, Ruff, mypy, Docker + uvicorn.

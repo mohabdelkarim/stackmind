@@ -2,7 +2,21 @@
   "name": "stackmind_nestjs_live",
   "private": true,
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/main.js",
     "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/platform-express": "12.7.6",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "typescript": "^5.9.3"
   }
 }

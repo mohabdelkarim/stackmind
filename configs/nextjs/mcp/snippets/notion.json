@@ -1,6 +1,5 @@
 {
   "name": "notion",
-  "description": "Local Notion MCP (self-hosted). Prefer Notion remote MCP when you can.",
   "config": {
     "command": "npx",
     "args": [

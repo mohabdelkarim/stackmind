@@ -1,0 +1,110 @@
+{
+  "version": "2.0.0",
+  "stack": "nextjs",
+  "files": {
+    "AGENTS.md": "712585246f9416d849d5820e80a312589261997f64f7bbf7f0f1be9ad2f7a8dd",
+    ".claude/CLAUDE.md": "9b92e4f08f5cccb56ff986ec4159ebd65984473a3d92447a1b1b0b3b4504106d",
+    ".cursor/rules/api.mdc": "cd02f16c5463ba2a200b49bd385236e2a76d93da0b19e03f454eb3acc38ff791",
+    ".cursor/rules/db.mdc": "fd4db09b783e88fc4e755939b54392c5bdb0c596af896c69c742e5cc0904a521",
+    ".cursor/rules/nextjs.mdc": "100da94d812276d538d3c86a116666d6e0d9a3139eca120809b2564ae8387f6a",
+    ".cursor/rules/security.mdc": "634df24045dd07a4d3f165dc53db07e30dd164faf092d5c4c0ac4aedf2a615df",
+    ".cursor/rules/tests.mdc": "425a750d48ee05a4809cdfd9dc7d25570aa60ef0938354507a61811b85a7cc57",
+    "stackmind_recipes/env_zod.md": "8630ddc691449d25612abe22d19ce822215c8903554b8d5322ecf0b2ef30f94d",
+    "stackmind_recipes/health_route.md": "a78fdb2bb4cdf51c426732ab290ca778acf8ffd91c9f9e39f2861dacd0861e46",
+    "stackmind_recipes/prisma_client.md": "ea35ddf4e4adb6635cceda6db271c363e054700a049600921e30886da2615978",
+    "stackmind.mcp.json": "ccdaa183e9d035e4db74f3dc149a1601358c640f8ef869b5fc2ae02b8a852867"
+  },
+  "mcp": {
+    ".cursor/mcp.json": {
+      "github": {
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${workspaceFolder}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      },
+      "brave-search": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@brave/brave-search-mcp-server@2.2.0",
+          "--transport",
+          "stdio"
+        ],
+        "env": {
+          "BRAVE_API_KEY": "${env:BRAVE_API_KEY}"
+        }
+      },
+      "notion": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@notionhq/notion-mcp-server@2.7.0"
+        ],
+        "env": {
+          "NOTION_TOKEN": "${env:NOTION_TOKEN}"
+        }
+      }
+    },
+    ".mcp.json": {
+      "github": {
+        "type": "http",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "headers": {
+          "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+        }
+      },
+      "filesystem": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-filesystem@2.5.0",
+          "${CLAUDE_PROJECT_DIR:-.}"
+        ]
+      },
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory@2.2.4"
+        ]
+      },
+      "brave-search": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@brave/brave-search-mcp-server@2.2.0",
+          "--transport",
+          "stdio"
+        ],
+        "env": {
+          "BRAVE_API_KEY": "${BRAVE_API_KEY}"
+        }
+      },
+      "notion": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@notionhq/notion-mcp-server@2.7.0"
+        ],
+        "env": {
+          "NOTION_TOKEN": "${NOTION_TOKEN}"
+        }
+      }
+    }
+  }
+}

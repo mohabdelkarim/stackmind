@@ -5,9 +5,9 @@
 
 ## Project Overview
 
-Next.js 15 App Router with TypeScript 5 and Tailwind CSS 4 UI when present.
-shadcn/ui, React 19, Zod validation, Prisma + PostgreSQL and NextAuth when the app needs them.
-Battle-tested against `examples/nextjs_live` (Server Components, `lib/env.ts`, `app/api/health`).
+Next.js 16 App Router with React 19, TypeScript 5 and Tailwind CSS 4 UI when present.
+shadcn/ui, Zod validation, Prisma 7 + PostgreSQL and authentication when the app needs them.
+Check `package.json` first: if the project is on an older major, follow that version.
 
 ## Project structure
 
@@ -17,6 +17,15 @@ Battle-tested against `examples/nextjs_live` (Server Components, `lib/env.ts`, `
 - `hooks/` client hooks only when needed
 - `types/` shared TypeScript types
 - `prisma/` schema and migrations when using a database
+
+## Next.js 16 rules
+
+- Request interception lives in `proxy.ts` and exports `proxy`. `middleware.ts` is deprecated (keep it only if you need the edge runtime).
+- `cookies()`, `headers()`, `draftMode()`, `params` and `searchParams` are async. Always `await` them.
+- `next lint` no longer exists and `next build` does not lint. Run ESLint (or the project's linter) directly.
+- Turbopack is the default bundler. A custom `webpack` config needs `--webpack`.
+- `revalidateTag` takes a cache life profile as its second argument. Use `updateTag` in Server Actions that must read their own write.
+- Parallel route slots need an explicit `default.tsx`.
 
 ## [architect]
 
@@ -38,7 +47,8 @@ Battle-tested against `examples/nextjs_live` (Server Components, `lib/env.ts`, `
 
 ## [database]
 
-- Use Prisma when persistence is required.
+- Use Prisma when persistence is required. Prisma 7 uses `prisma.config.ts`, a generated client path and a driver adapter.
+- For authentication, keep the library the repo already uses. Do not add or swap auth libraries unasked.
 - Review migrations before applying them.
 
 ## [reviewer]
@@ -53,7 +63,7 @@ Battle-tested against `examples/nextjs_live` (Server Components, `lib/env.ts`, `
 - Early returns over deep nesting.
 - Show full file paths when editing (example: `app/api/health/route.ts`).
 - Call out required env vars when changing config or auth.
-- Every meaningful change should be smoke tested (`examples/nextjs_live` pattern).
+- Smoke test every meaningful change (build, then hit the affected route).
 
 ## Anti-patterns
 

@@ -1,6 +1,8 @@
 ---
 description: "Cursor overlay for Nuxt/Vue files. Canonical rules live in AGENTS.md."
 globs:
+  - "app/**/*.{vue,ts}"
+  - "shared/**/*.ts"
   - "pages/**/*.vue"
   - "components/**/*.vue"
   - "composables/**/*.ts"

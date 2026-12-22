@@ -4,11 +4,11 @@ stackmind is free MIT OSS. Use this copy when posting. Do not pitch paid tiers.
 
 ## One liner
 
-Free CLI that installs Cursor / Claude / AGENTS.md kits and pinned MCP configs for Next.js and FastAPI.
+Free CLI that installs Cursor / Claude / AGENTS.md kits and pinned MCP configs for Next.js, FastAPI, NestJS and Nuxt.
 
 ## Short post
 
-I open sourced stackmind: copy paste AI coding configs (AGENTS.md, Cursor rules, CLAUDE.md, MCP) for Next.js and FastAPI.
+I open sourced stackmind: copy paste AI coding configs (AGENTS.md, Cursor rules, CLAUDE.md, MCP) for Next.js, FastAPI, NestJS and Nuxt.
 
 ```bash
 npx github:mohabdelkarim/stackmind init nextjs

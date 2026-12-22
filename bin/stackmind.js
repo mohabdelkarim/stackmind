@@ -3,12 +3,23 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
-import { validateMcpServersShape } from '../scripts/mcp_shape.js';
+import { isDeepStrictEqual } from 'util';
+import {
+  DEPRECATED_PACKAGES,
+  packageOf,
+  toClaudeServers,
+  validateMcpServersShape,
+} from '../scripts/mcp_shape.js';
+import { unifiedDiff } from '../scripts/diff.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const packageRoot = path.resolve(__dirname, '..');
 const configsRoot = path.join(packageRoot, 'configs');
+const MANIFEST = '.stackmind/manifest.json';
+const KNOWN_FLAGS = ['force', 'dry-run', 'diff', 'no-mcp', 'mcp-only', 'help', 'version'];
+
+class UserError extends Error {}
 
 function loadKit(stackId) {
   const kitRoot = path.join(configsRoot, stackId);
@@ -37,8 +48,8 @@ function usage(exitCode = 0) {
     'Usage:',
     '  stackmind list',
     '  stackmind doctor [targetDir]',
-    '  stackmind init <stack> [targetDir] [options]',
-    '  stackmind upgrade <stack> [targetDir] [options]',
+    '  stackmind init [stack] [targetDir] [options]   (stack is auto-detected)',
+    '  stackmind upgrade [stack] [targetDir] [options]',
     '',
     'Stacks:',
     ...Object.values(stacks).map(
@@ -52,6 +63,7 @@ function usage(exitCode = 0) {
     '  --no-mcp      Skip MCP config install',
     '  --mcp-only    Install only MCP config',
     '  -h, --help    Show help',
+    '  -v, --version Show version',
     '',
     'Examples:',
     '  npx github:mohabdelkarim/stackmind init nextjs',
@@ -70,243 +82,193 @@ function parseArgs(argv) {
 
   for (const arg of args) {
     if (arg === '-h' || arg === '--help') flags.add('help');
-    else if (arg.startsWith('--')) flags.add(arg.slice(2));
-    else positional.push(arg);
+    else if (arg === '-v') flags.add('version');
+    else if (arg.startsWith('-')) {
+      const name = arg.replace(/^--/, '');
+      if (!KNOWN_FLAGS.includes(name)) throw new UserError(`Unknown option "${arg}". Run: stackmind --help`);
+      flags.add(name);
+    } else positional.push(arg);
   }
 
   return { flags, positional };
 }
 
-function ensureDir(dir, dryRun) {
-  if (dryRun) return;
-  fs.mkdirSync(dir, { recursive: true });
-}
-
 function sha256(content) {
-  return createHash('sha256').update(content).digest('hex');
+  return createHash('sha256').update(content.replace(/\r\n/g, '\n')).digest('hex');
 }
 
-function readText(filePath) {
-  return fs.readFileSync(filePath, 'utf8');
+function readIfExists(filePath) {
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath, 'utf8') : null;
 }
 
-function unifiedDiff(rel, before, after) {
-  const a = before == null ? [] : before.replace(/\r\n/g, '\n').split('\n');
-  const b = after.replace(/\r\n/g, '\n').split('\n');
-  const lines = [`--- a/${rel}`, `+++ b/${rel}`];
-  const max = Math.max(a.length, b.length);
-  let hunk = [];
-  let start = 1;
-  for (let i = 0; i < max; i += 1) {
-    const left = a[i];
-    const right = b[i];
-    if (left === right) {
-      if (hunk.length) {
-        lines.push(`@@ -${start},0 +${start},0 @@`);
-        lines.push(...hunk);
-        hunk = [];
-      }
+function writeFile(filePath, content) {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, content, 'utf8');
+}
+
+function toJson(value) {
+  return `${JSON.stringify(value, null, 2)}\n`;
+}
+
+function parseJsonFile(filePath, raw) {
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new UserError(
+      `${filePath} is not valid JSON (comments are not supported). Fix it or use --no-mcp. ${err.message}`,
+    );
+  }
+}
+
+/** Hashes of files shipped by earlier releases, so unedited installs can be upgraded. */
+function legacyHashes() {
+  const raw = readIfExists(path.join(packageRoot, 'meta', 'legacy_hashes.json'));
+  return new Set(raw ? JSON.parse(raw) : []);
+}
+
+function kitFiles(kit) {
+  const list = [
+    ['AGENTS.md', path.join(kit.root, kit.files?.agents || 'AGENTS.md')],
+    ['.claude/CLAUDE.md', path.join(kit.root, kit.files?.claude || '.claude/CLAUDE.md')],
+  ];
+  for (const [dir, ext, dest] of [
+    ['.cursor/rules', '.mdc', '.cursor/rules'],
+    ['recipes', '.md', 'stackmind_recipes'],
+  ]) {
+    const full = path.join(kit.root, dir);
+    if (!fs.existsSync(full)) continue;
+    for (const name of fs.readdirSync(full).sort()) {
+      if (name.endsWith(ext)) list.push([`${dest}/${name}`, path.join(full, name)]);
+    }
+  }
+  return list.filter(([, src]) => fs.existsSync(src));
+}
+
+function planFile(rel, incoming, target, ctx) {
+  const dest = path.join(target, rel);
+  const existing = readIfExists(dest);
+  const hash = sha256(incoming);
+  const plan = { rel, dest, existing, incoming, status: 'write' };
+  if (existing != null) {
+    const current = sha256(existing);
+    const untouched = current === ctx.manifest.files[rel] || ctx.legacy.has(current);
+    if (current === hash) plan.status = 'unchanged';
+    else if (ctx.options.force) plan.status = 'overwrite';
+    else if (ctx.mode === 'upgrade') plan.status = untouched ? 'update' : 'diverged';
+    else plan.status = 'skip';
+  }
+  if (!['skip', 'diverged'].includes(plan.status)) ctx.manifest.files[rel] = hash;
+  return plan;
+}
+
+/**
+ * Merge kit servers into an existing MCP file.
+ * `baseline` is what stackmind installed last time: a server still equal to it is
+ * safe to update or remove, anything else belongs to the user.
+ */
+function planMcp(rel, servers, target, ctx, fallbackBaseline) {
+  const dest = path.join(target, rel);
+  const existing = readIfExists(dest);
+  const current = existing == null ? {} : parseJsonFile(dest, existing);
+  const next = { ...(current.mcpServers || {}) };
+  const baseline = ctx.manifest.mcp[rel] || fallbackBaseline || {};
+  const record = {};
+  const notes = [];
+  const upgrading = ctx.mode === 'upgrade';
+  const same = (a, b) => isDeepStrictEqual(a, b);
+
+  for (const [name, server] of Object.entries(servers)) {
+    const mine = next[name];
+    record[name] = server;
+    if (mine === undefined) {
+      if (upgrading && baseline[name] && !ctx.options.force) {
+        notes.push(`${name}: you removed it, leaving it out`);
+      } else next[name] = server;
+    } else if (same(mine, server)) {
       continue;
-    }
-    if (hunk.length === 0) start = i + 1;
-    if (left !== undefined) hunk.push(`-${left}`);
-    if (right !== undefined) hunk.push(`+${right}`);
-  }
-  if (hunk.length) {
-    lines.push(`@@ -${start},0 +${start},0 @@`);
-    lines.push(...hunk);
-  }
-  if (lines.length === 2) {
-    lines.push('@@ (no textual diff; binary or identical encoding) @@');
-  }
-  return lines.join('\n');
-}
-
-function planCopy(src, destRel, destAbs) {
-  const incoming = readText(src);
-  if (!fs.existsSync(destAbs)) {
-    return {
-      kind: 'file',
-      src,
-      dest: destAbs,
-      destRel,
-      status: 'write',
-      incoming,
-      existing: null,
-      same: false,
-    };
-  }
-  const existing = readText(destAbs);
-  const same = sha256(existing) === sha256(incoming);
-  return {
-    kind: 'file',
-    src,
-    dest: destAbs,
-    destRel,
-    status: same ? 'unchanged' : 'overwrite',
-    incoming,
-    existing,
-    same,
-  };
-}
-
-function planMcpMerge(srcPath, destAbs, destRel, { force }) {
-  const incoming = JSON.parse(readText(srcPath));
-  if (!incoming.mcpServers || typeof incoming.mcpServers !== 'object') {
-    throw new Error(`Invalid MCP config: ${srcPath}`);
-  }
-
-  let existing = { mcpServers: {} };
-  let existingRaw = null;
-  if (fs.existsSync(destAbs)) {
-    existingRaw = readText(destAbs);
-    existing = JSON.parse(existingRaw);
-    if (!existing.mcpServers || typeof existing.mcpServers !== 'object') {
-      existing = { mcpServers: {} };
+    } else if (ctx.options.force || (upgrading && same(mine, baseline[name]))) {
+      next[name] = server;
+    } else {
+      if (baseline[name]) record[name] = baseline[name];
+      else delete record[name];
+      notes.push(`${name}: kept your version`);
     }
   }
 
-  const merged = {
-    ...existing,
-    mcpServers: { ...existing.mcpServers },
-  };
-
-  for (const [name, server] of Object.entries(incoming.mcpServers)) {
-    if (merged.mcpServers[name] && !force) continue;
-    merged.mcpServers[name] = server;
+  if (upgrading) {
+    for (const [name, old] of Object.entries(baseline)) {
+      if (servers[name] || next[name] === undefined) continue;
+      if (same(next[name], old)) {
+        delete next[name];
+        notes.push(`${name}: removed, no longer part of the kit`);
+      } else {
+        record[name] = old;
+        notes.push(`${name}: no longer part of the kit, but you edited it so it stays`);
+      }
+    }
   }
 
-  const out = `${JSON.stringify(merged, null, 2)}\n`;
-  const same = existingRaw != null && sha256(existingRaw) === sha256(out);
-  return {
-    kind: 'mcp',
-    src: srcPath,
-    dest: destAbs,
-    destRel,
-    status: existingRaw == null ? 'write' : same ? 'unchanged' : 'merge',
-    incoming: out,
-    existing: existingRaw,
-    same,
-  };
+  ctx.manifest.mcp[rel] = record;
+  const incoming = toJson({ ...current, mcpServers: next });
+  let status = 'merge';
+  if (existing == null) status = 'write';
+  else if (same(next, current.mcpServers || {})) status = 'unchanged';
+  return { rel, dest, existing, incoming, status, notes };
 }
 
-function collectPlans(kit, target, options) {
+function collectPlans(kit, target, ctx) {
+  const { options } = ctx;
   const plans = [];
-  const agentsRel = kit.files?.agents || 'AGENTS.md';
-  const claudeRel = kit.files?.claude || '.claude/CLAUDE.md';
-  const mcpRel = kit.files?.mcp || 'mcp/mcp_config.json';
 
   if (!options.mcpOnly) {
-    plans.push(
-      planCopy(
-        path.join(kit.root, agentsRel),
-        'AGENTS.md',
-        path.join(target, 'AGENTS.md'),
-      ),
-    );
-
-    const claudeSrc = path.join(kit.root, claudeRel);
-    if (fs.existsSync(claudeSrc)) {
-      plans.push(
-        planCopy(claudeSrc, path.join('.claude', 'CLAUDE.md'), path.join(target, '.claude', 'CLAUDE.md')),
-      );
-    }
-
-    const rulesDir = path.join(kit.root, '.cursor', 'rules');
-    if (fs.existsSync(rulesDir)) {
-      for (const name of fs.readdirSync(rulesDir)) {
-        if (!name.endsWith('.mdc')) continue;
-        plans.push(
-          planCopy(
-            path.join(rulesDir, name),
-            path.join('.cursor', 'rules', name),
-            path.join(target, '.cursor', 'rules', name),
-          ),
-        );
-      }
-    }
-
-    const recipesDir = path.join(kit.root, 'recipes');
-    if (fs.existsSync(recipesDir)) {
-      for (const name of fs.readdirSync(recipesDir)) {
-        if (!name.endsWith('.md')) continue;
-        plans.push(
-          planCopy(
-            path.join(recipesDir, name),
-            path.join('stackmind_recipes', name),
-            path.join(target, 'stackmind_recipes', name),
-          ),
-        );
-      }
+    for (const [rel, src] of kitFiles(kit)) {
+      plans.push(planFile(rel, fs.readFileSync(src, 'utf8'), target, ctx));
     }
   }
 
-  if (!options.noMcp) {
-    const mcpSrc = path.join(kit.root, mcpRel);
-    if (fs.existsSync(mcpSrc)) {
-      plans.push(
-        planMcpMerge(mcpSrc, path.join(target, '.cursor', 'mcp.json'), path.join('.cursor', 'mcp.json'), options),
-      );
-      plans.push(
-        planCopy(mcpSrc, 'stackmind.mcp.json', path.join(target, 'stackmind.mcp.json')),
-      );
-    }
+  const mcpSrc = path.join(kit.root, kit.files?.mcp || 'mcp/mcp_config.json');
+  if (!options.noMcp && fs.existsSync(mcpSrc)) {
+    const raw = fs.readFileSync(mcpSrc, 'utf8');
+    const { mcpServers } = parseJsonFile(mcpSrc, raw);
+    const previous = readIfExists(path.join(target, 'stackmind.mcp.json'));
+    const legacy = previous ? parseJsonFile('stackmind.mcp.json', previous).mcpServers : undefined;
+    plans.push(planMcp('.cursor/mcp.json', mcpServers, target, ctx, legacy));
+    plans.push(planMcp('.mcp.json', toClaudeServers(mcpServers), target, ctx));
+    plans.push(planFile('stackmind.mcp.json', raw, target, ctx));
   }
 
   return plans;
 }
 
-function applyPlan(plan, options) {
-  if (plan.status === 'unchanged') {
-    return { status: 'unchanged', dest: plan.dest };
-  }
-
-  if (plan.kind === 'file') {
-    if (fs.existsSync(plan.dest) && !options.force && plan.status === 'overwrite') {
-      return { status: 'skip', dest: plan.dest };
-    }
-    if (options.dryRun) {
-      return {
-        status: fs.existsSync(plan.dest) ? 'overwrite' : 'write',
-        dest: plan.dest,
-      };
-    }
-    ensureDir(path.dirname(plan.dest), false);
-    fs.copyFileSync(plan.src, plan.dest);
-    return {
-      status: plan.existing != null ? 'overwrite' : 'write',
-      dest: plan.dest,
-    };
-  }
-
-  if (plan.kind === 'mcp') {
-    if (options.dryRun) {
-      return {
-        status: fs.existsSync(plan.dest) ? 'merge' : 'write',
-        dest: plan.dest,
-      };
-    }
-    ensureDir(path.dirname(plan.dest), false);
-    fs.writeFileSync(plan.dest, plan.incoming, 'utf8');
-    return { status: 'merge', dest: plan.dest };
-  }
-
-  throw new Error(`Unknown plan kind: ${plan.kind}`);
+function loadManifest(target) {
+  const file = path.join(target, MANIFEST);
+  const raw = readIfExists(file);
+  const data = raw ? parseJsonFile(file, raw) : {};
+  return { stack: data.stack, files: { ...data.files }, mcp: { ...data.mcp } };
 }
 
-function printDiffs(plans, target) {
-  let shown = 0;
-  for (const plan of plans) {
-    if (plan.same) continue;
-    if (plan.status === 'unchanged') continue;
-    const rel = plan.destRel || path.relative(target, plan.dest);
-    console.log(unifiedDiff(rel.replace(/\\/g, '/'), plan.existing, plan.incoming));
-    console.log('');
-    shown += 1;
-  }
-  if (shown === 0) {
-    console.log('[stackmind] no content differences');
-  }
+const DETECTORS = {
+  nextjs: (deps) => deps.node.has('next'),
+  nestjs: (deps) => deps.node.has('@nestjs/core'),
+  vue_nuxt: (deps) => deps.node.has('nuxt'),
+  python: (deps) => /(^|[\s"'])fastapi\b/im.test(deps.python),
+};
+
+function detectStack(target) {
+  const previous = loadManifest(target).stack;
+  if (previous) return previous;
+  const pkgRaw = readIfExists(path.join(target, 'package.json'));
+  const pkg = pkgRaw ? parseJsonFile(path.join(target, 'package.json'), pkgRaw) : {};
+  const deps = {
+    node: new Set(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })),
+    python: ['requirements.txt', 'pyproject.toml']
+      .map((name) => readIfExists(path.join(target, name)) || '')
+      .join('\n'),
+  };
+  const found = Object.keys(DETECTORS).filter((id) => DETECTORS[id](deps));
+  if (found.length === 1) return found[0];
+  const why = found.length ? `found more than one (${found.join(', ')})` : 'no known framework in this folder';
+  throw new UserError(`Could not detect the stack: ${why}. Example: stackmind init nextjs`);
 }
 
 function listStacks() {
@@ -382,6 +344,7 @@ function doctor(targetDir) {
       'AGENTS.md',
       '.claude/CLAUDE.md',
       '.cursor/mcp.json',
+      '.mcp.json',
       'stackmind.mcp.json',
       'stackmind_recipes',
     ];
@@ -405,33 +368,35 @@ function doctor(targetDir) {
       failed += 1;
     }
 
-    const mcpPath = path.join(target, '.cursor', 'mcp.json');
-    if (fs.existsSync(mcpPath)) {
+    for (const [rel, client] of [
+      ['.cursor/mcp.json', 'cursor'],
+      ['.mcp.json', 'claude'],
+    ]) {
+      const raw = readIfExists(path.join(target, rel));
+      if (raw == null) continue;
+      let parsed;
       try {
-        const mcpJson = JSON.parse(fs.readFileSync(mcpPath, 'utf8'));
-        const shapeErrors = validateMcpServersShape(mcpJson, {
-          fileLabel: '.cursor/mcp.json',
-        });
-        if (shapeErrors.length === 0) {
-          checks.push({ ok: true, msg: '.cursor/mcp.json shape ok' });
-        } else {
-          for (const err of shapeErrors) {
-            checks.push({ ok: false, msg: err });
-            failed += 1;
-          }
-        }
+        parsed = JSON.parse(raw);
       } catch (err) {
-        checks.push({
-          ok: false,
-          msg: `.cursor/mcp.json is invalid JSON: ${err?.message || err}`,
-        });
+        checks.push({ ok: false, msg: `${rel} is invalid JSON: ${err.message}` });
         failed += 1;
+        continue;
+      }
+      const errors = validateMcpServersShape(parsed, { fileLabel: rel, client, strict: false });
+      for (const msg of errors) checks.push({ ok: false, msg });
+      failed += errors.length;
+      if (errors.length === 0) checks.push({ ok: true, msg: `${rel} shape ok` });
+      for (const [name, server] of Object.entries(parsed.mcpServers || {})) {
+        const pkg = packageOf(server);
+        if (pkg && DEPRECATED_PACKAGES[pkg.name]) {
+          checks.push({ warn: true, msg: `${rel}: "${name}" is deprecated: ${DEPRECATED_PACKAGES[pkg.name]}` });
+        }
       }
     }
   }
 
   for (const c of checks) {
-    console.log(`  [${c.ok ? 'ok' : 'fail'}] ${c.msg}`);
+    console.log(`  [${c.warn ? 'warn' : c.ok ? 'ok' : 'fail'}] ${c.msg}`);
   }
 
   if (failed > 0) {
@@ -442,75 +407,62 @@ function doctor(targetDir) {
 }
 
 function runInstall(stackId, targetDir, options, mode) {
-  const stacks = discoverStacks();
-  const kit = stacks[stackId];
-  if (!kit) {
-    console.error(`[stackmind] Unknown stack "${stackId}". Run: stackmind list`);
-    process.exit(1);
-  }
-
   const target = path.resolve(targetDir);
-  if (!options.dryRun && !fs.existsSync(target)) {
-    ensureDir(target, false);
-  }
+  const kit = discoverStacks()[stackId || detectStack(target)];
+  if (!kit) throw new UserError(`Unknown stack "${stackId}". Run: stackmind list`);
 
-  const plans = collectPlans(kit, target, options);
+  const ctx = { options, mode, manifest: loadManifest(target), legacy: legacyHashes() };
+  // Planning parses every input first, so a bad file aborts before anything is written.
+  const plans = collectPlans(kit, target, ctx);
+
+  const verb = options.dryRun ? 'Dry run' : mode === 'upgrade' ? 'Upgraded' : 'Installed';
+  console.log(`[stackmind] ${verb} ${kit.label} -> ${target}\n`);
 
   if (options.diff) {
-    console.log(`[stackmind] diff ${kit.label} -> ${target}\n`);
-    printDiffs(plans, target);
+    const changed = plans.filter((p) => p.status !== 'unchanged');
+    for (const plan of changed) console.log(`${unifiedDiff(plan.rel, plan.existing, plan.incoming)}\n`);
+    if (changed.length === 0) console.log('[stackmind] no content differences');
   }
-
-  if (mode === 'upgrade') {
-    const diverged = plans.filter(
-      (p) => p.kind === 'file' && p.existing != null && !p.same && !options.force,
-    );
-    for (const plan of plans) {
-      if (plan.kind === 'file' && plan.existing != null && !plan.same && !options.force) {
-        console.log(`  [diverged] ${plan.destRel} (local edits kept; use --force to overwrite)`);
-        continue;
-      }
-      if (plan.same) {
-        console.log(`  [unchanged] ${plan.destRel}`);
-        continue;
-      }
-      const result = applyPlan(plan, { ...options, force: true });
-      console.log(`  [${result.status}] ${plan.destRel}`);
-    }
-    if (diverged.length > 0 && !options.force) {
-      console.log(
-        `\n[stackmind] upgrade left ${diverged.length} local edit(s) untouched. Re-run with --force to overwrite.`,
-      );
-    } else if (!options.dryRun) {
-      console.log(`\n[stackmind] upgraded ${kit.label} -> ${target}`);
-    }
-    return;
-  }
-
-  const label = options.dryRun ? 'Dry run' : 'Installed';
-  console.log(`[stackmind] ${label} ${kit.label} -> ${target}\n`);
 
   for (const plan of plans) {
-    if (plan.same && fs.existsSync(plan.dest)) {
-      console.log(`  [unchanged] ${plan.destRel}`);
-      continue;
+    console.log(`  [${plan.status}] ${plan.rel}`);
+    for (const note of plan.notes || []) console.log(`      ${note}`);
+    if (!options.dryRun && !['unchanged', 'skip', 'diverged'].includes(plan.status)) {
+      writeFile(plan.dest, plan.incoming);
     }
-    const result = applyPlan(plan, options);
-    console.log(`  [${result.status}] ${plan.destRel}`);
   }
 
-  if (!options.dryRun && !options.diff) {
-    const setup = path.join(kit.root, kit.files?.setup || 'SETUP_GUIDE.md');
-    console.log('\nNext:');
-    console.log(`  1. Read ${setup}`);
-    console.log('  2. Restart Cursor / Claude Code so rules and MCP reload');
-    console.log('  3. Set env vars for MCP servers you enable (see mcp README)');
-    console.log('  4. Run: stackmind doctor <targetDir>');
+  if (options.dryRun) return;
+  writeFile(
+    path.join(target, MANIFEST),
+    toJson({ version: packageVersion(), stack: kit.id, files: ctx.manifest.files, mcp: ctx.manifest.mcp }),
+  );
+
+  if (plans.some((p) => ['skip', 'diverged'].includes(p.status))) {
+    console.log('\nFiles with your own changes were left alone. Use --diff to compare, --force to overwrite.');
+    if (plans.some((p) => p.rel === '.claude/CLAUDE.md' && p.status !== 'unchanged')) {
+      console.log('Claude Code: make sure .claude/CLAUDE.md contains the line @../AGENTS.md');
+    }
   }
+  if (mode === 'init') {
+    console.log('\nNext:');
+    console.log('  1. Set the env vars your MCP servers need (see https://github.com/mohabdelkarim/stackmind#mcp-servers)');
+    console.log('  2. Restart Cursor / Claude Code so rules and MCP reload');
+    console.log('  3. Run: stackmind doctor');
+  }
+}
+
+function packageVersion() {
+  return JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8')).version;
 }
 
 function main() {
   const { flags, positional } = parseArgs(process.argv);
+
+  if (flags.has('version')) {
+    console.log(packageVersion());
+    return;
+  }
 
   if (flags.has('help') || positional.length === 0) {
     usage(flags.has('help') ? 0 : 1);
@@ -536,13 +488,12 @@ function main() {
   }
 
   if (command === 'init' || command === 'upgrade') {
-    const stackId = positional[1];
-    if (!stackId) {
-      console.error(`[stackmind] Missing stack. Example: stackmind ${command} nextjs`);
-      process.exit(1);
+    let [, stackId, targetDir] = positional;
+    // `stackmind init ./app`: the only argument is a folder, so detect the stack there.
+    if (stackId && !targetDir && !discoverStacks()[stackId] && fs.existsSync(stackId)) {
+      [stackId, targetDir] = [undefined, stackId];
     }
-    const targetDir = positional[2] || process.cwd();
-    runInstall(stackId, targetDir, commonOptions, command);
+    runInstall(stackId, targetDir || process.cwd(), commonOptions, command);
     return;
   }
 
@@ -550,4 +501,10 @@ function main() {
   usage(1);
 }
 
-main();
+try {
+  main();
+} catch (err) {
+  if (!(err instanceof UserError)) throw err;
+  console.error(`[stackmind] ${err.message}`);
+  process.exit(1);
+}

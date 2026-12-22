@@ -10,8 +10,6 @@
   },
   "rules_glob": ".cursor/rules/*.mdc",
   "mcp_packages": [
-    "@modelcontextprotocol/server-postgres",
-    "@modelcontextprotocol/server-github",
     "@modelcontextprotocol/server-filesystem",
     "@modelcontextprotocol/server-memory"
   ]

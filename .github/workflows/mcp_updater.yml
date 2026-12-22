@@ -9,6 +9,8 @@ on:
 jobs:
   update_configs:
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_ALERTS: ${{ secrets.SLACK_WEBHOOK_ALERTS }}
     timeout-minutes: 15
     permissions:
       contents: write
@@ -49,12 +51,19 @@ jobs:
         env:
           CHANGES: ${{ steps.check.outputs.changes }}
 
+      # Pushes made with GITHUB_TOKEN do not trigger CI, so test here before committing.
+      - name: Refresh examples and test
+        if: steps.check.outputs.has_updates == 'true' && steps.validate.outputs.passed == 'true'
+        run: |
+          npm run examples
+          npm test
+
       - name: Commit and push updates
         if: steps.check.outputs.has_updates == 'true' && steps.validate.outputs.passed == 'true'
         run: |
-          git config user.name "MOHAbdelkarim"
-          git config user.email "mohaabdelkarim2@gmail.com"
-          git add configs/ meta/versions.json CHANGELOG.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add configs/ examples/ meta/versions.json CHANGELOG.md
           git diff --staged --quiet || git commit -m "chore(auto): update MCP package versions $(date +'%Y-%m-%d')"
           git push
 
@@ -100,7 +109,7 @@ jobs:
             --webhook-env SLACK_WEBHOOK_DEVTOOLS
 
       - name: Notify Slack on failure
-        if: failure()
+        if: failure() && env.SLACK_WEBHOOK_ALERTS != ''
         uses: slackapi/slack-github-action@v4.0.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_ALERTS }}

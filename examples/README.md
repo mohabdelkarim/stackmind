@@ -1,18 +1,9 @@
 # Examples
 
-## Applied configs only
-
-- `nextjs_applied/`, `python_applied/`, `nestjs_applied/`, `vue_nuxt_applied/`
-  Output of `stackmind init` (reference installs).
-
-## Live sample apps (battle tested)
-
-- `nextjs_live/` real Next.js App Router app (`npm run smoke`, `npm run build`)
-- `python_live/` real FastAPI app (`pytest`)
-- `nestjs_live/` Nest module shape + kit smoke
-- `vue_nuxt_live/` Nuxt pages/API shape + kit smoke
+- `*_applied/`: the exact output of `stackmind init`, for browsing. Regenerate with `npm run examples`.
+- `*_live/`: small real apps with the kit installed. CI builds each one and calls its health endpoint.
 
 ```bash
-npm run demo_proof
-npm run live_smoke
+npm run live_smoke                 # all samples
+npm run live_smoke -- nestjs_live  # one sample
 ```

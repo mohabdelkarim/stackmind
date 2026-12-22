@@ -1,19 +1,21 @@
 # CLAUDE.md — Vue / Nuxt
 
+@../AGENTS.md
+
 ## Project
-Nuxt 3, TypeScript, Vue 3 Composition API, Pinia, Nitro, Vitest.
+Nuxt 4, TypeScript, Vue 3 Composition API, Pinia, Nitro, Vitest.
 
 ## Conventions
 - `<script setup lang="ts">`
-- Pages in `pages/`, API in `server/api/`
+- Pages in `app/pages/`, API in `server/api/`
 - Composables for shared logic
 - No secrets in client code
 
 ## Key files
 - `nuxt.config.ts`
-- `app.vue`
+- `app/app.vue`
 - `server/api/`
-- `stores/`
+- `app/stores/`
 
 ## Commands
 - `npm run dev`

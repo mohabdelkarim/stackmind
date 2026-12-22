@@ -1,29 +1,15 @@
 # Python / FastAPI MCP servers
 
-Pinned MCP servers for the FastAPI kit. Versions live in `meta/versions.json`.
+Installed by `stackmind init python`:
 
-Configs target **Cursor** `.cursor/mcp.json` interpolation (`${env:NAME}`, `${workspaceFolder}`).
+| Server | Source | Env vars |
+|--------|--------|----------|
+| github | `https://api.githubcopilot.com/mcp/` | `GITHUB_PERSONAL_ACCESS_TOKEN` |
+| filesystem | `@modelcontextprotocol/server-filesystem@2.5.0` | none |
+| memory | `@modelcontextprotocol/server-memory@2.2.4` | none |
+| brave-search | `@brave/brave-search-mcp-server@2.2.0` | `BRAVE_API_KEY` |
 
-## Servers
-
-| Server | Package | How it is wired |
-|--------|---------|-----------------|
-| postgres | `@modelcontextprotocol/server-postgres` | DSN as **CLI arg** `${env:DATABASE_URL}` |
-| github | `@modelcontextprotocol/server-github` | `GITHUB_PERSONAL_ACCESS_TOKEN` |
-| filesystem | `@modelcontextprotocol/server-filesystem` | allowed dir `${workspaceFolder}` |
-| brave-search | `@modelcontextprotocol/server-brave-search` | `BRAVE_API_KEY` |
-| memory | `@modelcontextprotocol/server-memory` | (none) |
-
-## Install
-
-`stackmind init python` merges these into `.cursor/mcp.json` and writes `stackmind.mcp.json`.
-
-Mix-and-match from `snippets/` when needed.
-
-## API keys
-
-- Brave: https://brave.com/search/api/
-- GitHub: PAT with the scopes you need (`GITHUB_PERSONAL_ACCESS_TOKEN`)
-- Postgres: set `DATABASE_URL` in the environment Cursor inherits
-
-Never commit real keys.
+- Cursor reads `.cursor/mcp.json` (`${env:NAME}`).
+- Claude Code reads `.mcp.json` (`${NAME}`) and asks you to approve project servers on first run.
+- Optional servers are in `snippets/`. They are written in Cursor form; for Claude Code, replace `${env:NAME}` with `${NAME}` and add `"type": "http"` to URL servers.
+- Never commit real keys. Prefer read only, least privilege tokens.

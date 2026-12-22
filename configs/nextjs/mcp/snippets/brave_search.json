@@ -1,11 +1,12 @@
 {
   "name": "brave-search",
-  "description": "Brave web and local search for research in Next.js apps.",
   "config": {
     "command": "npx",
     "args": [
       "-y",
-      "@modelcontextprotocol/server-brave-search@0.6.2"
+      "@brave/brave-search-mcp-server@2.2.0",
+      "--transport",
+      "stdio"
     ],
     "env": {
       "BRAVE_API_KEY": "${env:BRAVE_API_KEY}"

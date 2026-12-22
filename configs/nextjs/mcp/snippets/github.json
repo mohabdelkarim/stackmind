@@ -1,14 +1,9 @@
 {
   "name": "github",
-  "description": "GitHub issues, PRs, and repository context.",
   "config": {
-    "command": "npx",
-    "args": [
-      "-y",
-      "@modelcontextprotocol/server-github@2025.4.8"
-    ],
-    "env": {
-      "GITHUB_PERSONAL_ACCESS_TOKEN": "${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
+    "url": "https://api.githubcopilot.com/mcp/",
+    "headers": {
+      "Authorization": "Bearer ${env:GITHUB_PERSONAL_ACCESS_TOKEN}"
     }
   }
 }

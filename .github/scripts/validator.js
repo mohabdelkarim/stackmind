@@ -2,7 +2,6 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { validateMcpServersShape, validateMcpSnippetShape } from '../../scripts/mcp_shape.js';
-import { selfCheck as versionCompareSelfCheck } from '../../scripts/version_compare.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -180,13 +179,6 @@ function writeOutputs({ passed, errorDetails }) {
 
 function main() {
   const errors = [];
-
-  const compareFailures = versionCompareSelfCheck();
-  for (const line of compareFailures) {
-    const msg = `[validator] version_compare self-check: ${line}`;
-    console.error(msg);
-    errors.push(msg);
-  }
 
   let kitSchema;
   try {
